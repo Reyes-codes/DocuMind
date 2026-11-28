@@ -1,11 +1,12 @@
-﻿from pydantic import Field, model_validator
+﻿
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
 
     app_name: str = "DocuMind"
-    app_version: str = "0.6.0"
+    app_version: str = "0.7.0"
     app_env: str = "development"
 
     max_file_size_mb: int = 20
@@ -17,6 +18,9 @@ class Settings(BaseSettings):
 
     vector_store_path: str = "data/chroma"
     vector_collection_name: str = "documind_chunks"
+
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.6-flash"
 
     @model_validator(mode="after")
     def validate_chunk_settings(self):
@@ -35,3 +39,5 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
