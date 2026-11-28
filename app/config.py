@@ -1,14 +1,29 @@
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
 
     app_name: str = "DocuMind"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     app_env: str = "development"
 
     max_file_size_mb: int = 20
     max_pdf_pages: int = 200
+
+    tokenizer_model: str = "intfloat/multilingual-e5-small"
+    chunk_size: int = Field(default=300, gt=0, le=500)
+    chunk_overlap: int = Field(default=50, ge=0)
+
+    @model_validator(mode="after")
+    def validate_chunk_settings(self):
+
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError(
+                "El overlap debe ser menor al tamaño del chunk."
+            )
+
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

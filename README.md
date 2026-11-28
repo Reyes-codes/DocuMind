@@ -12,7 +12,7 @@ información de los documentos como fuente de conocimiento.
 
 ## Versión actual
 
-0.2.0 - Procesamiento de documentos PDF.
+0.3.0 - Chunking y tokenización.
 
 ## Tecnologías implementadas
 
@@ -24,6 +24,8 @@ información de los documentos como fuente de conocimiento.
 - Python-multipart
 - Pytest
 - Git
+- Hugging Face Transformers
+- Tokenizador multilingual-e5-small
 
 ## Funcionalidades actuales
 
@@ -38,6 +40,13 @@ información de los documentos como fuente de conocimiento.
 - Identificación de páginas sin texto extraíble.
 - Respuestas estructuradas en formato JSON.
 - Pruebas automatizadas.
+- Tokenización multilingüe.
+- Fragmentación de texto de hasta 300 tokens.
+- Solapamiento de 50 tokens.
+- Fragmentación independiente por página.
+- Identificadores UUID para los chunks.
+- Conservación de metadatos y posiciones originales.
+
 
 ## Instalación
 
@@ -82,6 +91,7 @@ Documentación Swagger: http://127.0.0.1:8000/docs
 | GET | / | Ruta principal |
 | GET | /api/health | Estado del servidor |
 | POST | /api/documents | Procesamiento de PDF |
+| POST | /api/documents/chunks | Extracción y fragmentación de PDF |
 
 ## Pruebas automatizadas
 
@@ -102,7 +112,7 @@ python -m pytest -v
 
 - [x] Fase 1: Configuración del proyecto.
 - [x] Fase 2: Procesamiento de documentos PDF.
-- [ ] Fase 3: Chunking y tokenización.
+- [x] Fase 3: Chunking y tokenización.
 - [ ] Fase 4: Generación de embeddings.
 - [ ] Fase 5: Indexación vectorial.
 - [ ] Fase 6: Recuperación semántica.
