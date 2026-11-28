@@ -1,80 +1,120 @@
-
 # DocuMind
 
-Asistente inteligente de documentos basado en RAG (Retrieval-Augmented Generation), desarrollado en Python.
+Asistente inteligente de documentos basado en RAG
+(Retrieval-Augmented Generation), desarrollado en Python.
 
-DocuMind es un proyecto que busca permitir la carga de documentos PDF, procesar su contenido y utilizarlo como fuente de conocimiento para responder preguntas.
+DocuMind permite procesar documentos PDF, dividir su contenido
+en fragmentos, generar embeddings multilingues y almacenarlos
+en una base de datos vectorial para realizar busquedas semanticas.
 
-Actualmente, el proyecto implementa el procesamiento de documentos, fragmentación de texto y generación de representaciones vectoriales (*embeddings*).
+## Version actual
 
-## Objetivo
+**0.5.0 - Indexacion y busqueda vectorial local.**
 
-Desarrollar una aplicación capaz de procesar documentos PDF, transformar su contenido en fragmentos de texto y generar representaciones vectoriales que permitan implementar posteriormente un sistema de recuperación semántica y generación aumentada por recuperación (RAG).
-
-## Versión actual
-
-**0.4.0 - Generación de embeddings.**
-
-## Tecnologías implementadas
+## Tecnologias
 
 - Python 3.11
-- FastAPI
-- Uvicorn
-- Pydantic
+- FastAPI y Uvicorn
+- Pydantic y Pydantic Settings
 - PyMuPDF
 - Python-multipart
-- Pytest
-- Git
 - Hugging Face Transformers
-- PyTorch
-- NumPy
+- PyTorch y NumPy
+- ChromaDB
+- Pytest
 - Modelo `intfloat/multilingual-e5-small`
 
-## Funcionalidades actuales
+## Funcionalidades
 
 ### Procesamiento de documentos
 
-- Servidor backend mediante FastAPI.
-- Endpoint de verificación del estado del servidor.
 - Carga de documentos PDF.
-- Validación de extensión, tipo MIME y firma binaria.
-- Límite de 20 MB por documento.
-- Límite de 200 páginas por documento.
-- Detección de documentos protegidos por contraseña.
-- Extracción de texto por página.
-- Identificación de páginas sin texto extraíble.
-- Respuestas estructuradas en formato JSON.
+- Validacion de extension, tipo MIME y firma binaria.
+- Limite de 20 MB por documento.
+- Limite de 200 paginas por documento.
+- Deteccion de documentos protegidos por contrasena.
+- Extraccion de texto por pagina.
+- Identificacion de paginas sin texto extraible.
 
-### Fragmentación y tokenización
+### Fragmentacion y tokenizacion
 
-- Tokenización multilingüe mediante Hugging Face Transformers.
-- Fragmentación de texto de hasta 300 tokens.
-- Solapamiento de 50 tokens entre fragmentos.
-- Fragmentación independiente por página.
-- Identificadores UUID para los chunks.
-- Conservación de metadatos y posiciones originales.
-- Validación de límites de fragmentación.
+- Tokenizacion multilingue.
+- Fragmentos de hasta 300 tokens.
+- Solapamiento de 50 tokens.
+- Fragmentacion independiente por pagina.
+- Identificadores UUID para los fragmentos.
+- Conservacion de metadatos y posiciones originales.
 
-### Generación de embeddings
+### Generacion de embeddings
 
-- Generación de embeddings mediante `intfloat/multilingual-e5-small`.
-- Vectores de 384 dimensiones.
-- Normalización L2 de los vectores.
-- Procesamiento por lotes (*batch processing*).
-- Uso de prefijos `passage:` para fragmentos documentales.
-- Uso de prefijos `query:` para consultas.
-- Conservación de metadatos asociados a cada fragmento.
-- Inferencia optimizada mediante `torch.inference_mode()`.
-- Carga del modelo en memoria mediante caché.
+- Modelo `intfloat/multilingual-e5-small`.
+- Embeddings de 384 dimensiones.
+- Normalizacion L2.
+- Procesamiento por lotes.
+- Prefijo `passage:` para fragmentos.
+- Prefijo `query:` para consultas.
+- Inferencia optimizada y cache del modelo.
 
-### Calidad y pruebas
+### Almacenamiento y recuperacion vectorial
 
-- Pruebas automatizadas con Pytest.
-- Pruebas unitarias para procesamiento, fragmentación y embeddings.
-- Pruebas con modelos simulados (*mocking*).
-- Validación de dimensiones y normalización de vectores.
+- Persistencia local mediante ChromaDB.
+- Coleccion vectorial `documind_chunks`.
+- Distancia coseno para comparar embeddings.
+- Almacenamiento de texto, vectores e identificadores.
+- Conservacion de metadatos de archivo y pagina.
+- Insercion mediante identificadores unicos.
+- Busqueda semantica con limite configurable de resultados.
+- Filtro de busqueda por nombre de archivo.
 
-## Instalación
+## Arquitectura
+
+1. El usuario carga un PDF.
+2. DocuMind valida y extrae su contenido.
+3. El texto se divide en fragmentos.
+4. El modelo multilingue genera un embedding por fragmento.
+5. ChromaDB almacena los vectores, los textos y sus metadatos.
+6. Una consulta se convierte en un embedding.
+7. ChromaDB recupera los fragmentos mas similares.
+
+## Endpoints
+
+| Metodo | Endpoint | Descripcion |
+|---|---|---|
+| GET | `/` | Ruta principal |
+| GET | `/api/health` | Estado del servicio |
+| POST | `/api/documents` | Procesamiento de PDF |
+| POST | `/api/documents/chunks` | Fragmentacion de PDF |
+| POST | `/api/documents/index` | Procesamiento, embeddings e indexacion |
+| POST | `/api/search` | Busqueda semantica |
+
+### Ejemplo de busqueda
+
+Solicitud a `POST /api/search`:
+
+```json
+{
+  "query": "How does machine learning work?",
+  "top_k": 5
+}
+```
+
+Se puede agregar el campo `filename` para limitar la busqueda
+a un documento especifico.
+
+## Persistencia
+
+ChromaDB utiliza almacenamiento local en:
+
+`data/chroma/`
+
+Los vectores y fragmentos permanecen disponibles despues
+de reiniciar la aplicacion.
+
+La carpeta `data/` esta excluida de Git. Los archivos PDF
+originales no se conservan como archivos almacenados por
+el servicio de indexacion.
+
+## Instalacion
 
 Clonar el repositorio:
 
@@ -89,35 +129,26 @@ Crear el entorno virtual:
 python -m venv .venv
 ```
 
-Activar el entorno virtual:
+Activarlo:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Actualizar pip:
+Actualizar pip e instalar dependencias:
 
 ```powershell
 python -m pip install --upgrade pip
-```
-
-Instalar las dependencias:
-
-```powershell
 python -m pip install -r requirements.txt
 ```
 
-Crear el archivo de configuración:
+Crear la configuracion local:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-**Nota:** La primera ejecución de la generación de embeddings puede descargar el modelo `intfloat/multilingual-e5-small` desde Hugging Face. El modelo se almacena en caché local para reutilizarlo posteriormente.
-
-## Ejecución
-
-Iniciar el servidor:
+## Ejecucion
 
 ```powershell
 python -m uvicorn app.main:app --reload
@@ -125,79 +156,67 @@ python -m uvicorn app.main:app --reload
 
 Servidor local:
 
-http://127.0.0.1:8000
+`http://127.0.0.1:8000`
 
-Documentación interactiva Swagger:
+Documentacion interactiva:
 
-http://127.0.0.1:8000/docs
+`http://127.0.0.1:8000/docs`
 
-## Endpoints disponibles
+## Configuracion
 
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/` | Ruta principal |
-| GET | `/api/health` | Estado del servidor |
-| POST | `/api/documents` | Procesamiento de PDF |
-| POST | `/api/documents/chunks` | Extracción y fragmentación de PDF |
+Las principales variables configurables son:
 
-## Pruebas automatizadas
+| Variable | Valor predeterminado |
+|---|---|
+| APP_VERSION | 0.5.0 |
+| TOKENIZER_MODEL | intfloat/multilingual-e5-small |
+| CHUNK_SIZE | 300 |
+| CHUNK_OVERLAP | 50 |
+| VECTOR_STORE_PATH | data/chroma |
+| VECTOR_COLLECTION_NAME | documind_chunks |
 
-Ejecutar todas las pruebas:
+## Pruebas
 
-```powershell
-python -m pytest -v
-```
-
-Ejecutar las pruebas en modo resumido:
+Ejecutar toda la suite:
 
 ```powershell
 python -m pytest -q
 ```
 
-## Configuración del modelo
+Verificar dependencias:
 
-DocuMind utiliza el modelo:
-
-`intfloat/multilingual-e5-small`
-
-Características principales:
-
-| Característica | Valor |
-|---|---|
-| Arquitectura | Transformer |
-| Dimensiones del embedding | 384 |
-| Modelo multilingüe | Sí |
-| Normalización | L2 |
-| Prefijo documental | `passage:` |
-| Prefijo de consulta | `query:` |
-| Procesamiento por lotes | Sí |
+```powershell
+python -m pip check
+```
 
 ## Limitaciones actuales
 
 - No se ha implementado OCR para documentos escaneados.
-- No existe almacenamiento permanente de documentos ni embeddings.
-- No se ha implementado indexación vectorial.
-- Todavía no existe recuperación semántica de información.
+- Los archivos PDF originales no se almacenan permanentemente.
+- La busqueda recupera fragmentos, pero todavia no genera respuestas.
 - No se ha integrado un modelo de lenguaje (LLM).
-- El procesamiento de PDF es síncrono.
-- Los embeddings se generan, pero todavía no se utilizan para recuperar fragmentos relevantes.
+- Todavia no existe un pipeline RAG completo.
+- No se ha desarrollado una interfaz web.
+- La recuperacion depende de los documentos previamente indexados.
 
 ## Roadmap
 
-- [x] Fase 1: Configuración del proyecto.
+- [x] Fase 1: Configuracion del proyecto.
 - [x] Fase 2: Procesamiento de documentos PDF.
-- [x] Fase 3: Chunking y tokenización.
-- [x] Fase 4: Generación de embeddings.
-- [ ] Fase 5: Indexación vectorial.
-- [ ] Fase 6: Recuperación semántica.
-- [ ] Fase 7: Integración del LLM.
+- [x] Fase 3: Chunking y tokenizacion.
+- [x] Fase 4: Generacion de embeddings.
+- [x] Fase 5: Indexacion vectorial y busqueda semantica.
+- [ ] Fase 6: Recuperacion semantica avanzada.
+- [ ] Fase 7: Integracion del LLM.
 - [ ] Fase 8: Pipeline RAG y referencias.
 - [ ] Fase 9: Interfaz web.
-- [ ] Fase 10: Seguridad y evaluación.
-- [ ] Fase 11: Dockerización y documentación.
+- [ ] Fase 10: Seguridad y evaluacion.
+- [ ] Fase 11: Dockerizacion y documentacion.
 
 ## Estado del proyecto
 
-En desarrollo activo.
+DocuMind 0.5.0 cuenta con procesamiento de documentos,
+generacion de embeddings, almacenamiento vectorial local
+y un endpoint de busqueda semantica.
 
-DocuMind se encuentra actualmente en la fase de implementación de su infraestructura de recuperación de información basada en representaciones vectoriales.
+El proyecto continua en desarrollo hacia un sistema RAG completo.

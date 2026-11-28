@@ -1,8 +1,15 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+﻿from fastapi import (
+    APIRouter,
+    UploadFile,
+    File,
+    HTTPException,
+    Request
+)
 
 from app.config import settings
 from app.models.document import ProcessedDocument
 from app.models.chunk import ChunkedDocument
+from app.models.vector_search import IndexingResponse
 
 from app.security.file_validation import (
     validate_pdf,
@@ -11,6 +18,7 @@ from app.security.file_validation import (
 
 from app.services.pdf_processor import extract_pdf
 from app.services.chunker import chunk_document
+from app.services.embedding_service import embed_chunks
 
 
 router = APIRouter()
@@ -24,9 +32,7 @@ async def process_uploaded_pdf(
 
         filename = file.filename or ""
 
-        max_size = (
-            settings.max_file_size_mb * 1024 * 1024
-        )
+        max_size = settings.max_file_size_mb * 1024 * 1024
 
         content = await file.read(max_size + 1)
 
@@ -36,10 +42,7 @@ async def process_uploaded_pdf(
             content
         )
 
-        return extract_pdf(
-            filename,
-            content
-        )
+        return extract_pdf(filename, content)
 
     except PDFValidationError as error:
 
@@ -83,4 +86,55 @@ async def upload_and_chunk_document(
         raise HTTPException(
             status_code=503,
             detail="El tokenizador no está disponible."
+        ) from error
+
+
+@router.post(
+    "/documents/index",
+    response_model=IndexingResponse
+)
+async def index_document(
+    request: Request,
+    file: UploadFile = File(...)
+):
+
+    document = await process_uploaded_pdf(file)
+
+    try:
+
+        chunked = chunk_document(document)
+
+        if not chunked.chunks:
+            raise HTTPException(
+                status_code=422,
+                detail="El PDF no contiene texto indexable."
+            )
+
+        embedded = embed_chunks(
+            chunks=chunked.chunks,
+            filename=chunked.filename
+        )
+
+        vector_store = request.app.state.vector_store
+
+        stored = vector_store.upsert_chunks(
+            chunks=chunked.chunks,
+            embedded_document=embedded
+        )
+
+        return IndexingResponse(
+            filename=chunked.filename,
+            total_chunks=chunked.total_chunks,
+            stored_chunks=stored,
+            embedding_dimensions=embedded.embedding_dimensions
+        )
+
+    except HTTPException:
+        raise
+
+    except (OSError, RuntimeError, ValueError) as error:
+
+        raise HTTPException(
+            status_code=503,
+            detail="No fue posible procesar e indexar el documento."
         ) from error

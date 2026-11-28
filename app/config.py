@@ -1,11 +1,11 @@
-from pydantic import Field, model_validator
+﻿from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
 
     app_name: str = "DocuMind"
-    app_version: str = "0.4.0"
+    app_version: str = "0.5.0"
     app_env: str = "development"
 
     max_file_size_mb: int = 20
@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     tokenizer_model: str = "intfloat/multilingual-e5-small"
     chunk_size: int = Field(default=300, gt=0, le=500)
     chunk_overlap: int = Field(default=50, ge=0)
+
+    vector_store_path: str = "data/chroma"
+    vector_collection_name: str = "documind_chunks"
 
     @model_validator(mode="after")
     def validate_chunk_settings(self):
