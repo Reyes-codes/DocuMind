@@ -27,3 +27,11 @@ models_cache/
 # Bases de datos
 *.db
 *.sqlite3
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archivos temporales
+*.tmp
+*.bak
