@@ -35,3 +35,6 @@ desktop.ini
 # Archivos temporales
 *.tmp
 *.bak
+
+# Copias de seguridad locales
+backup_fase5/
