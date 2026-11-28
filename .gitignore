@@ -1,0 +1,29 @@
+# Entorno virtual
+.venv/
+
+# Archivos de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Variables de entorno
+.env
+
+# Archivos de pruebas
+.pytest_cache/
+
+# Configuración del editor
+.vscode/
+
+# Documentos e índices locales
+data/
+
+# Modelos locales
+models_cache/
+
+# Registros
+*.log
+
+# Bases de datos
+*.db
+*.sqlite3
