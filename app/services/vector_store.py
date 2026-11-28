@@ -1,4 +1,6 @@
+
 from pathlib import Path
+import math
 
 import chromadb
 
@@ -81,7 +83,8 @@ class VectorStore:
         self,
         query_embedding: list[float],
         top_k: int = 5,
-        filename: str | None = None
+        filename: str | None = None,
+        min_similarity: float = -1.0
     ) -> list[dict]:
 
         if len(query_embedding) != EMBEDDING_DIMENSIONS:
@@ -89,8 +92,18 @@ class VectorStore:
                 "La consulta debe tener 384 dimensiones."
             )
 
+        if not all(math.isfinite(value) for value in query_embedding):
+            raise ValueError(
+                "El embedding contiene valores no finitos."
+            )
+
         if top_k < 1:
             raise ValueError("top_k debe ser positivo.")
+
+        if not -1.0 <= min_similarity <= 1.0:
+            raise ValueError(
+                "min_similarity debe estar entre -1 y 1."
+            )
 
         if self.collection.count() == 0:
             return []
@@ -126,13 +139,20 @@ class VectorStore:
             distances
         ):
 
+            distance = float(distance)
+            similarity = 1.0 - distance
+
+            if similarity < min_similarity:
+                continue
+
             results.append({
                 "chunk_id": chunk_id,
                 "text": document,
                 "filename": metadata["filename"],
                 "page_number": metadata["page_number"],
                 "chunk_index": metadata["chunk_index"],
-                "distance": float(distance)
+                "distance": distance,
+                "similarity": similarity
             })
 
         return results
@@ -140,7 +160,6 @@ class VectorStore:
     def count(self) -> int:
 
         return self.collection.count()
-
 
     def close(self) -> None:
         """Release ChromaDB resources and persistent file handles."""
