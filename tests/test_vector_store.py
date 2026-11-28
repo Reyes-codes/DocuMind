@@ -1,4 +1,5 @@
 ﻿import math
+import pytest
 
 from app.models.chunk import Chunk
 from app.models.embedding import Embedding, EmbeddedDocument
@@ -198,3 +199,148 @@ def test_search_empty_collection_returns_empty_list(tmp_path):
     vector = [1.0] + [0.0] * 383
 
     assert store.search(vector) == []
+
+def test_search_returns_similarity_score(tmp_path):
+
+    store = VectorStore(
+        str(tmp_path / "similarity_chroma"),
+        "similarity_collection"
+    )
+
+    chunk = create_chunk(
+        "similarity-1",
+        "test.pdf",
+        "Inteligencia artificial.",
+        1
+    )
+
+    vector = [1.0] + [0.0] * 383
+
+    embedded = EmbeddedDocument(
+        filename="test.pdf",
+        total_chunks=1,
+        embeddings=[create_embedding(chunk, vector)]
+    )
+
+    store.upsert_chunks([chunk], embedded)
+
+    results = store.search(
+        query_embedding=vector,
+        top_k=1
+    )
+
+    assert len(results) == 1
+    assert results[0]["similarity"] == pytest.approx(1.0)
+    assert results[0]["distance"] == pytest.approx(0.0)
+
+
+def test_search_filters_by_minimum_similarity(tmp_path):
+
+    store = VectorStore(
+        str(tmp_path / "threshold_chroma"),
+        "threshold_collection"
+    )
+
+    chunk1 = create_chunk(
+        "relevant-1",
+        "test.pdf",
+        "Fragmento relevante.",
+        1
+    )
+
+    chunk2 = create_chunk(
+        "irrelevant-1",
+        "test.pdf",
+        "Fragmento diferente.",
+        2
+    )
+
+    vector1 = [1.0] + [0.0] * 383
+    vector2 = [0.0, 1.0] + [0.0] * 382
+
+    embedded = EmbeddedDocument(
+        filename="test.pdf",
+        total_chunks=2,
+        embeddings=[
+            create_embedding(chunk1, vector1),
+            create_embedding(chunk2, vector2)
+        ]
+    )
+
+    store.upsert_chunks([chunk1, chunk2], embedded)
+
+    results = store.search(
+        query_embedding=vector1,
+        top_k=2,
+        min_similarity=0.6
+    )
+
+    assert len(results) == 1
+    assert results[0]["chunk_id"] == "relevant-1"
+    assert results[0]["similarity"] >= 0.6
+
+
+def test_search_default_threshold_preserves_results(tmp_path):
+
+    store = VectorStore(
+        str(tmp_path / "default_threshold_chroma"),
+        "default_threshold_collection"
+    )
+
+    chunk = create_chunk(
+        "default-1",
+        "test.pdf",
+        "Fragmento de prueba.",
+        1
+    )
+
+    vector = [1.0] + [0.0] * 383
+
+    embedded = EmbeddedDocument(
+        filename="test.pdf",
+        total_chunks=1,
+        embeddings=[create_embedding(chunk, vector)]
+    )
+
+    store.upsert_chunks([chunk], embedded)
+
+    results = store.search(
+        query_embedding=vector,
+        top_k=5
+    )
+
+    assert len(results) == 1
+
+
+def test_search_rejects_invalid_similarity_threshold(tmp_path):
+
+    store = VectorStore(
+        str(tmp_path / "invalid_threshold_chroma"),
+        "invalid_threshold_collection"
+    )
+
+    vector = [1.0] + [0.0] * 383
+
+    import pytest
+
+    with pytest.raises(ValueError):
+        store.search(
+            query_embedding=vector,
+            min_similarity=1.5
+        )
+
+
+def test_search_rejects_non_finite_embeddings(tmp_path):
+
+    store = VectorStore(
+        str(tmp_path / "invalid_embedding_chroma"),
+        "invalid_embedding_collection"
+    )
+
+    vector = [1.0] + [0.0] * 383
+    vector[0] = float("nan")
+
+    import pytest
+
+    with pytest.raises(ValueError):
+        store.search(query_embedding=vector)

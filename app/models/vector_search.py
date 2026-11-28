@@ -1,4 +1,5 @@
-﻿from pydantic import BaseModel, Field
+﻿
+from pydantic import BaseModel, Field
 
 
 class IndexingResponse(BaseModel):
@@ -15,6 +16,11 @@ class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     top_k: int = Field(default=5, ge=1, le=20)
     filename: str | None = None
+    min_similarity: float = Field(
+        default=-1.0,
+        ge=-1.0,
+        le=1.0
+    )
 
 
 class SearchResult(BaseModel):
@@ -25,6 +31,7 @@ class SearchResult(BaseModel):
     page_number: int
     chunk_index: int
     distance: float
+    similarity: float
 
 
 class SearchResponse(BaseModel):

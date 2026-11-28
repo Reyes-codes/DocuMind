@@ -1,4 +1,5 @@
-﻿from fastapi import APIRouter, Request, HTTPException
+﻿
+from fastapi import APIRouter, Request, HTTPException
 
 from app.models.vector_search import (
     SearchRequest,
@@ -30,7 +31,8 @@ def semantic_search(
         results = vector_store.search(
             query_embedding=query_embedding,
             top_k=payload.top_k,
-            filename=payload.filename
+            filename=payload.filename,
+            min_similarity=payload.min_similarity
         )
 
         return SearchResponse(

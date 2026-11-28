@@ -9,7 +9,7 @@ en una base de datos vectorial para realizar busquedas semanticas.
 
 ## Version actual
 
-**0.5.0 - Indexacion y busqueda vectorial local.**
+0.6.0 - Recuperación semántica avanzada.
 
 ## Tecnologias
 
@@ -65,6 +65,9 @@ en una base de datos vectorial para realizar busquedas semanticas.
 - Insercion mediante identificadores unicos.
 - Busqueda semantica con limite configurable de resultados.
 - Filtro de busqueda por nombre de archivo.
+- Calculo de puntuaciones de similitud coseno.
+- Filtrado por umbral minimo de similitud.
+- Ordenamiento por relevancia semantica.
 
 ## Arquitectura
 
@@ -94,13 +97,18 @@ Solicitud a `POST /api/search`:
 ```json
 {
   "query": "How does machine learning work?",
-  "top_k": 5
+  "top_k": 5,
+  "min_similarity": 0.6
 }
-```
 
-Se puede agregar el campo `filename` para limitar la busqueda
-a un documento especifico.
+El parametro `min_similarity` establece la similitud minima
+aceptada para devolver un fragmento. Admite valores entre -1 y 1.
 
+Su valor predeterminado es -1.0, lo que desactiva el filtrado
+por umbral y conserva el comportamiento anterior.
+
+Cada resultado incluye su distancia coseno y su puntuacion
+de similitud, calculada como `1 - distance`.
 ## Persistencia
 
 ChromaDB utiliza almacenamiento local en:
@@ -168,7 +176,7 @@ Las principales variables configurables son:
 
 | Variable | Valor predeterminado |
 |---|---|
-| APP_VERSION | 0.5.0 |
+| APP_VERSION | 0.6.0 |
 | TOKENIZER_MODEL | intfloat/multilingual-e5-small |
 | CHUNK_SIZE | 300 |
 | CHUNK_OVERLAP | 50 |
@@ -206,7 +214,7 @@ python -m pip check
 - [x] Fase 3: Chunking y tokenizacion.
 - [x] Fase 4: Generacion de embeddings.
 - [x] Fase 5: Indexacion vectorial y busqueda semantica.
-- [ ] Fase 6: Recuperacion semantica avanzada.
+- [x] Fase 6: Recuperacion semantica avanzada.
 - [ ] Fase 7: Integracion del LLM.
 - [ ] Fase 8: Pipeline RAG y referencias.
 - [ ] Fase 9: Interfaz web.
@@ -215,8 +223,9 @@ python -m pip check
 
 ## Estado del proyecto
 
-DocuMind 0.5.0 cuenta con procesamiento de documentos,
-generacion de embeddings, almacenamiento vectorial local
-y un endpoint de busqueda semantica.
+DocuMind 0.6.0 cuenta con procesamiento de documentos PDF,
+generacion de embeddings multilingues, almacenamiento vectorial
+persistente y recuperacion semantica avanzada con puntuaciones
+de similitud y filtrado por relevancia.
 
 El proyecto continua en desarrollo hacia un sistema RAG completo.
